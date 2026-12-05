@@ -122,7 +122,7 @@ namespace BloogBot.AI.SharedStates
             // Move to the next waypoint.
             stuckHelper.CheckIfStuck();
 
-            for (var i = 0; i < waypoints.Length && player.Position.DistanceTo2D(waypoints[nextWaypointIndex]) < 5; i++)
+            for (var i = 0; i < waypoints.Length && player.Position.DistanceTo2D(waypoints[nextWaypointIndex]) < 25; i++)
             {
                 NextWaypoint();
             }
