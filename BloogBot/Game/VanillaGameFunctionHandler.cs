@@ -29,6 +29,21 @@ namespace BloogBot.Game
             CastAtPositionFunction(ref pos);
         }
 
+        public void CastSpellByIdAtPosition(int spellId, Position position)
+        {
+            throw new NotImplementedException();
+        }
+
+        public int GetSpellCooldownMs(int spellId)
+        {
+            return IsSpellOnCooldown(spellId) ? 1000 : 0;
+        }
+
+        public uint GetPerformanceCounter()
+        {
+            return (uint)Environment.TickCount;
+        }
+
         public int CastSpellById(int spellId, ulong targetGuid)
         {
             // not used in vanilla

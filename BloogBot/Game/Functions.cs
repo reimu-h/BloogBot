@@ -32,6 +32,21 @@ namespace BloogBot.Game
             gameFunctionHandler.CastAtPosition(spellName, position);
         }
 
+        static public void CastSpellByIdAtPosition(int spellId, Position position)
+        {
+            gameFunctionHandler.CastSpellByIdAtPosition(spellId, position);
+        }
+
+        static public int GetSpellCooldownMs(int spellId)
+        {
+            return gameFunctionHandler.GetSpellCooldownMs(spellId);
+        }
+
+        static public uint GetPerformanceCounter()
+        {
+            return gameFunctionHandler.GetPerformanceCounter();
+        }
+
         static public int GetAuraCount(IntPtr unitPtr)
         {
             return gameFunctionHandler.GetAuraCount(unitPtr);

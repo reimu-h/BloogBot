@@ -11,6 +11,20 @@ namespace BloogBot.Game.Objects
         public virtual ulong Guid { get; set; }
         public virtual ObjectType ObjectType { get; set; }
 
+        public int EntryId
+        {
+            get
+            {
+                var descriptorPtr = GetDescriptorPtr();
+                if (descriptorPtr == IntPtr.Zero || MemoryAddresses.WoWObject_EntryIdOffset == 0)
+                {
+                    return 0;
+                }
+
+                return MemoryManager.ReadInt(descriptorPtr + MemoryAddresses.WoWObject_EntryIdOffset);
+            }
+        }
+
         [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
         delegate void GetPositionDelegate(IntPtr objectPtr, ref XYZ pos);
 

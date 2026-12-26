@@ -490,8 +490,12 @@ namespace BloogBot.Game.Objects
 
         public void CastSpellAtPosition(string spellName, Position position)
         {
-            return;
-            // Functions.CastAtPosition(spellName, position);
+            Functions.CastAtPosition(spellName, position);
+        }
+
+        public void CastSpellByIdAtPosition(int spellId, Position position)
+        {
+            Functions.CastSpellByIdAtPosition(spellId, position);
         }
 
         public bool IsAutoRepeating(string name)

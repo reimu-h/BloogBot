@@ -32,6 +32,24 @@ namespace BloogBot.Game
             CastAtPositionFunction(ref pos);
         }
 
+        public void CastSpellByIdAtPosition(int spellId, Position position)
+        {
+            MemoryManager.WriteByte((IntPtr)0xCECAC0, 0);
+            CastSpellById(spellId, 0);
+            var pos = position.ToXYZ();
+            CastAtPositionFunction(ref pos);
+        }
+
+        public int GetSpellCooldownMs(int spellId)
+        {
+            return IsSpellOnCooldown(spellId) ? 1000 : 0;
+        }
+
+        public uint GetPerformanceCounter()
+        {
+            return (uint)Environment.TickCount;
+        }
+
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         delegate int CastSpellByIdDelegate(int spellId, int unknown, ulong targetGuid);
 

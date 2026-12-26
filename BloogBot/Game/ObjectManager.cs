@@ -62,6 +62,8 @@ namespace BloogBot.Game
 
         static public IEnumerable<WoWGameObject> GameObjects => Objects.OfType<WoWGameObject>();
 
+        static public IEnumerable<WoWDynamicObject> DynamicObjects => Objects.OfType<WoWDynamicObject>();
+
         static public WoWUnit CurrentTarget => Units.FirstOrDefault(u => Player.TargetGuid == u.Guid);
 
         static public bool IsLoggedIn => Functions.GetPlayerGuid() > 0;
@@ -272,6 +274,59 @@ namespace BloogBot.Game
             }
         }
 
+        // Must be called on the main thread. Skips 1024-slot spellbook rescan unless needed.
+        static internal bool RefreshForRpc(bool refreshSpells = false)
+        {
+            if (!IsLoggedIn)
+            {
+                Player?.Invalidate();
+                Pet = null;
+                return false;
+            }
+
+            playerGuid = Functions.GetPlayerGuid();
+            ObjectsBuffer.Clear();
+            Functions.EnumerateVisibleObjects(callbackPtr, 0);
+            Objects = new List<WoWObject>(ObjectsBuffer);
+
+            if (!RefreshPlayer())
+            {
+                Pet = null;
+                return false;
+            }
+
+            var petFound = false;
+            foreach (var unit in Units)
+            {
+                if (unit.SummonedByGuid == Player.Guid)
+                {
+                    if (Pet != null && Pet.Guid == unit.Guid)
+                    {
+                        Pet.UpdatePointer(unit.Pointer);
+                    }
+                    else
+                    {
+                        Pet = new LocalPet(unit.Pointer, unit.Guid, unit.ObjectType);
+                    }
+
+                    petFound = true;
+                    break;
+                }
+            }
+
+            if (!petFound)
+            {
+                Pet = null;
+            }
+
+            if (refreshSpells || Player.PlayerSpells.Count == 0)
+            {
+                Player.RefreshSpells();
+            }
+
+            return true;
+        }
+
         static void EnumerateVisibleObjects()
         {
             ThreadSynchronizer.RunOnMainThread(() =>
@@ -368,6 +423,9 @@ namespace BloogBot.Game
                         break;
                     case ObjectType.GameObject:
                         ObjectsBuffer.Add(new WoWGameObject(pointer, guid, objectType));
+                        break;
+                    case ObjectType.DynamicObject:
+                        ObjectsBuffer.Add(new WoWDynamicObject(pointer, guid, objectType));
                         break;
                     case ObjectType.Unit:
                         ObjectsBuffer.Add(new WoWUnit(pointer, guid, objectType));

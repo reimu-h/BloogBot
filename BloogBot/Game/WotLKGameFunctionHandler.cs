@@ -1,5 +1,6 @@
 using BloogBot.Game.Enums;
 using System;
+using System.Collections.Generic;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
@@ -7,6 +8,23 @@ namespace BloogBot.Game
 {
     public class WotLKGameFunctionHandler : IGameFunctionHandler
     {
+        static readonly object spellCacheLock = new object();
+        static readonly Dictionary<int, Spell> spellCache = new Dictionary<int, Spell>();
+
+        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        struct TerrainClickData
+        {
+            public ulong Guid;
+            public XYZ Position;
+            public uint Button;
+        }
+
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        delegate bool HandleTerrainClickDelegate(ref TerrainClickData terrainClick);
+
+        static readonly HandleTerrainClickDelegate HandleTerrainClickFunction =
+            Marshal.GetDelegateForFunctionPointer<HandleTerrainClickDelegate>((IntPtr)MemoryAddresses.CastAtPositionFunPtr);
+
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         delegate void BuyVendorItemDelegate(ulong vendorGuid, int itemId, int quantity, int unused);
 
@@ -20,7 +38,27 @@ namespace BloogBot.Game
 
         public void CastAtPosition(string spellName, Position position)
         {
-            throw new NotImplementedException();
+            var escaped = (spellName ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
+            LuaCall($"CastSpellByName(\"{escaped}\")");
+            var click = new TerrainClickData
+            {
+                Guid = 0,
+                Position = position.ToXYZ(),
+                Button = 1
+            };
+            HandleTerrainClickFunction(ref click);
+        }
+
+        public void CastSpellByIdAtPosition(int spellId, Position position)
+        {
+            CastSpellById(spellId, 0);
+            var click = new TerrainClickData
+            {
+                Guid = 0,
+                Position = position.ToXYZ(),
+                Button = 1
+            };
+            HandleTerrainClickFunction(ref click);
         }
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -137,26 +175,59 @@ namespace BloogBot.Game
 
         public Spell GetSpellDBEntry(int index)
         {
+            if (index <= 0)
+            {
+                return new Spell(index, 0, string.Empty, string.Empty, string.Empty);
+            }
+
+            lock (spellCacheLock)
+            {
+                if (spellCache.TryGetValue(index, out Spell cached))
+                {
+                    return cached;
+                }
+            }
+
             var spellPtr = WowDb.Tables[ClientDb.Spell].GetLocalizedRow(index);
+            if (spellPtr == IntPtr.Zero)
+            {
+                return new Spell(index, 0, string.Empty, string.Empty, string.Empty);
+            }
 
-            var costAddr = IntPtr.Add(spellPtr, 0xA8);
-            var cost = MemoryManager.ReadInt(costAddr);
+            Spell spell;
+            try
+            {
+                var dispelType = MemoryManager.ReadInt(IntPtr.Add(spellPtr, 0x08));
+                var mechanic = MemoryManager.ReadInt(IntPtr.Add(spellPtr, 0x0C));
 
-            var spellNamePtrAddr = IntPtr.Add(spellPtr, 0x220);
-            var spellNamePtr = MemoryManager.ReadIntPtr(spellNamePtrAddr);
-            var name = MemoryManager.ReadString(spellNamePtr);
+                var costAddr = IntPtr.Add(spellPtr, 0xA8);
+                var cost = MemoryManager.ReadInt(costAddr);
 
-            var spellDescriptionPtrAddr = IntPtr.Add(spellPtr, 0x228);
-            var spellDescriptionPtr = MemoryManager.ReadIntPtr(spellDescriptionPtrAddr);
-            var description = MemoryManager.ReadString(spellDescriptionPtr);
+                var spellNamePtrAddr = IntPtr.Add(spellPtr, 0x220);
+                var spellNamePtr = MemoryManager.ReadIntPtr(spellNamePtrAddr);
+                var name = MemoryManager.ReadString(spellNamePtr) ?? string.Empty;
 
-            var spellTooltipPtrAddr = IntPtr.Add(spellPtr, 0x22C);
-            var spellTooltipPtr = MemoryManager.ReadIntPtr(spellTooltipPtrAddr);
-            var tooltip = MemoryManager.ReadString(spellTooltipPtr);
+                var spellDescriptionPtrAddr = IntPtr.Add(spellPtr, 0x228);
+                var spellDescriptionPtr = MemoryManager.ReadIntPtr(spellDescriptionPtrAddr);
+                var description = MemoryManager.ReadString(spellDescriptionPtr) ?? string.Empty;
 
-            Marshal.FreeHGlobal(spellPtr);
+                var spellTooltipPtrAddr = IntPtr.Add(spellPtr, 0x22C);
+                var spellTooltipPtr = MemoryManager.ReadIntPtr(spellTooltipPtrAddr);
+                var tooltip = MemoryManager.ReadString(spellTooltipPtr) ?? string.Empty;
 
-            return new Spell(index, cost, name, description, tooltip);
+                spell = new Spell(index, cost, name, description, tooltip, dispelType, mechanic);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(spellPtr);
+            }
+
+            lock (spellCacheLock)
+            {
+                spellCache[index] = spell;
+            }
+
+            return spell;
         }
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
@@ -208,7 +279,7 @@ namespace BloogBot.Game
         static readonly GetSpellCooldownDelegate GetSpellCooldownFunction =
             Marshal.GetDelegateForFunctionPointer<GetSpellCooldownDelegate>((IntPtr)MemoryAddresses.IsSpellOnCooldownFunPtr);
 
-        public bool IsSpellOnCooldown(int spellId)
+        public int GetSpellCooldownMs(int spellId)
         {
             var duration = 0;
             var start = 0;
@@ -216,12 +287,28 @@ namespace BloogBot.Game
             var unk0 = 0;
             GetSpellCooldownFunction(spellId, false, ref duration, ref start, ref isReady, ref unk0);
 
-            // Sometimes we get an invalid value (start = 0). We have to ignore it in that case.
-            var result = start != 0 ? start + duration - (int)PerformanceCounter() : 0;
+            if (!isReady)
+            {
+                return int.MaxValue;
+            }
 
-            var cooldown = isReady ? (result > 0 ? result / 1000f : 0f) : float.MaxValue;
+            if (start == 0)
+            {
+                return 0;
+            }
 
-            return cooldown > 0;
+            var remaining = start + duration - (int)PerformanceCounter();
+            return remaining > 0 ? remaining : 0;
+        }
+
+        public bool IsSpellOnCooldown(int spellId)
+        {
+            return GetSpellCooldownMs(spellId) > 0;
+        }
+
+        public uint GetPerformanceCounter()
+        {
+            return PerformanceCounter();
         }
 
         public void Jump()

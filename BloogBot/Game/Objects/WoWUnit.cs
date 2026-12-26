@@ -37,6 +37,46 @@ namespace BloogBot.Game.Objects
 
         public int Energy => MemoryManager.ReadInt(GetDescriptorPtr() + MemoryAddresses.WoWUnit_EnergyOffset);
 
+        public int RunicPower =>
+            MemoryAddresses.WoWUnit_RunicPowerOffset != 0
+                ? MemoryManager.ReadInt(GetDescriptorPtr() + MemoryAddresses.WoWUnit_RunicPowerOffset) / 10
+                : 0;
+
+        public float BoundingRadius =>
+            MemoryAddresses.WoWUnit_BoundingRadiusOffset != 0
+                ? MemoryManager.ReadFloat(GetDescriptorPtr() + MemoryAddresses.WoWUnit_BoundingRadiusOffset)
+                : 0f;
+
+        public float CombatReach =>
+            MemoryAddresses.WoWUnit_CombatReachOffset != 0
+                ? MemoryManager.ReadFloat(GetDescriptorPtr() + MemoryAddresses.WoWUnit_CombatReachOffset)
+                : 0f;
+
+        public ulong CastTargetGuid =>
+            IsValid && MemoryAddresses.WoWUnit_CastTargetGuidOffset != 0
+                ? MemoryManager.ReadUlong(Pointer + MemoryAddresses.WoWUnit_CastTargetGuidOffset)
+                : 0;
+
+        public uint CastStartTimeMs =>
+            IsValid && MemoryAddresses.WoWUnit_CastStartTimeOffset != 0
+                ? MemoryManager.ReadUint(Pointer + MemoryAddresses.WoWUnit_CastStartTimeOffset)
+                : 0;
+
+        public uint CastEndTimeMs =>
+            IsValid && MemoryAddresses.WoWUnit_CastEndTimeOffset != 0
+                ? MemoryManager.ReadUint(Pointer + MemoryAddresses.WoWUnit_CastEndTimeOffset)
+                : 0;
+
+        public uint ChannelStartTimeMs =>
+            IsValid && MemoryAddresses.WoWUnit_ChannelStartTimeOffset != 0
+                ? MemoryManager.ReadUint(Pointer + MemoryAddresses.WoWUnit_ChannelStartTimeOffset)
+                : 0;
+
+        public uint ChannelEndTimeMs =>
+            IsValid && MemoryAddresses.WoWUnit_ChannelEndTimeOffset != 0
+                ? MemoryManager.ReadUint(Pointer + MemoryAddresses.WoWUnit_ChannelEndTimeOffset)
+                : 0;
+
         public int CurrentChannelingId
         {
             get
@@ -193,12 +233,16 @@ namespace BloogBot.Game.Objects
                     for (var i = 0; i < count; i++)
                     {
                         var buffPtr = Functions.GetAuraPointer(Pointer, i);
+                        if (buffPtr == IntPtr.Zero)
+                        {
+                            continue;
+                        }
 
                         var spellId = MemoryManager.ReadInt(buffPtr + 0x8);
                         if (spellId > 0) // some weird invisible auras exist?
                         {
-                            var flags = (AuraFlags)MemoryManager.ReadInt(buffPtr + 0x10);
-                            if (!flags.HasFlag(AuraFlags.Harmful))
+                            var flags = (AuraFlags)MemoryManager.ReadByte(buffPtr + 0xC);
+                            if (flags.HasFlag(AuraFlags.Positive) && !flags.HasFlag(AuraFlags.Negative))
                             {
                                 buffs.Add(GetSpellById(spellId));
                             }
@@ -239,11 +283,15 @@ namespace BloogBot.Game.Objects
                     for (var i = 0; i < count; i++)
                     {
                         var buffPtr = Functions.GetAuraPointer(Pointer, i);
+                        if (buffPtr == IntPtr.Zero)
+                        {
+                            continue;
+                        }
 
                         var spellId = MemoryManager.ReadInt(buffPtr + 0x8);
                         if (spellId > 0) // some weird invisible auras exist?
                         {
-                            var flags = (AuraFlags)MemoryManager.ReadInt(buffPtr + 0x10);
+                            var flags = (AuraFlags)MemoryManager.ReadByte(buffPtr + 0xC);
                             if (flags.HasFlag(AuraFlags.Harmful))
                             {
                                 buffs.Add(GetSpellById(spellId));
@@ -322,6 +370,73 @@ namespace BloogBot.Game.Objects
             }
 
             return debuffs;
+        }
+
+        public IList<AuraInfo> GetAuras()
+        {
+            var auras = new List<AuraInfo>();
+            if (!IsValid)
+            {
+                return auras;
+            }
+
+            if (ClientHelper.ClientVersion == ClientVersion.WotLK)
+            {
+                var now = Functions.GetPerformanceCounter();
+                var count = Functions.GetAuraCount(Pointer);
+                for (var i = 0; i < count; i++)
+                {
+                    var auraPtr = Functions.GetAuraPointer(Pointer, i);
+                    if (auraPtr == IntPtr.Zero)
+                    {
+                        continue;
+                    }
+
+                    var spellId = MemoryManager.ReadInt(auraPtr + 0x08);
+                    if (spellId <= 0)
+                    {
+                        continue;
+                    }
+
+                    var creatorGuid = MemoryManager.ReadUlong(auraPtr);
+                    var rawFlags = MemoryManager.ReadByte(auraPtr + 0x0C);
+                    var auraFlags = (AuraFlags)rawFlags;
+                    var stackCount = (int)MemoryManager.ReadByte(auraPtr + 0x0E);
+                    var durationMs = MemoryManager.ReadUint(auraPtr + 0x10);
+                    var endTimeMs = MemoryManager.ReadUint(auraPtr + 0x14);
+                    var remainingMs = (endTimeMs > 0 && endTimeMs > now) ? (int)(endTimeMs - now) : 0;
+                    var isActive = (auraFlags & (AuraFlags.Positive | AuraFlags.Negative)) != 0;
+
+                    var spell = GetSpellById(spellId);
+                    auras.Add(new AuraInfo(
+                        spellId,
+                        spell?.Name ?? string.Empty,
+                        spell?.DispelType ?? 0,
+                        spell?.Mechanic ?? 0,
+                        creatorGuid,
+                        stackCount,
+                        durationMs,
+                        endTimeMs,
+                        remainingMs,
+                        rawFlags,
+                        auraFlags.HasFlag(AuraFlags.Negative),
+                        isActive,
+                        !isActive));
+                }
+
+                return auras;
+            }
+
+            foreach (var buff in Buffs)
+            {
+                auras.Add(new AuraInfo(buff.Id, buff.Name, buff.DispelType, buff.Mechanic, 0, 1, 0, 0, 0, 0, false, true, false));
+            }
+            foreach (var debuff in Debuffs)
+            {
+                auras.Add(new AuraInfo(debuff.Id, debuff.Name, debuff.DispelType, debuff.Mechanic, 0, 1, 0, 0, 0, (byte)AuraFlags.Harmful, true, true, false));
+            }
+
+            return auras;
         }
 
         public bool HasBuff(string name) => Buffs.Any(a => a.Name == name);

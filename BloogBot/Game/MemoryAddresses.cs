@@ -35,7 +35,7 @@ namespace BloogBot.Game
                 SellItemByGuidFunPtr = 0x006D2D40;
                 BuyVendorItemFunPtr = 0x006D2DE0;
                 DismountFunPtr = 0x0051D170;
-                CastAtPositionFunPtr = 0x0; // TODO
+                CastAtPositionFunPtr = 0x00527830;
                 GetAuraFunPtr = 0x00556E10;
                 GetAuraCountFunPtr = 0x004F8850;
                 ZoneTextPtr = 0x00BD0788;
@@ -60,6 +60,7 @@ namespace BloogBot.Game
                 LocalPlayer_BackpackFirstItemOffset = 0x5C8;
                 LocalPlayer_EquipmentFirstItemOffset = 0x1E68;
                 LocalPlayerCanOverpower = 0x0; // TODO
+                WoWObject_EntryIdOffset = 0xC;
                 WoWItem_ItemIdOffset = 0xC;
                 WoWItem_StackCountOffset = 0x38;
                 WoWItem_DurabilityOffset = 0xF0;
@@ -77,17 +78,28 @@ namespace BloogBot.Game
                 WoWUnit_ManaOffset = 0x64;
                 WoWUnit_RageOffset = 0x68;
                 WoWUnit_EnergyOffset = 0x70;
+                WoWUnit_RunicPowerOffset = 0x7C;
                 WoWUnit_MaxHealthOffset = 0x80;
                 WoWUnit_MaxManaOffset = 0x84;
                 WoWUnit_LevelOffset = 0xD8;
                 WoWUnit_FactionIdOffset = 0x24;
                 WoWUnit_UnitFlagsOffset = 0xEC;
+                WoWUnit_BoundingRadiusOffset = 0x104;
+                WoWUnit_CombatReachOffset = 0x108;
                 WoWUnit_BuffsBaseOffset = 0xC70;
                 WoWUnit_DebuffsBaseOffset = 0x0; // unused - we get debuffs a different way in WotLK
                 WoWUnit_DynamicFlagsOffset = 0x13C;
+                WoWUnit_CastTargetGuidOffset = 0xA70;
                 WoWUnit_CurrentChannelingOffset = 0xA80;
                 WoWUnit_MovementFlagsOffset = 0x7CC;
                 WoWUnit_CurrentSpellcastOffset = 0xA6C;
+                WoWUnit_CastStartTimeOffset = 0xA78;
+                WoWUnit_CastEndTimeOffset = 0xA7C;
+                WoWUnit_ChannelStartTimeOffset = 0xA84;
+                WoWUnit_ChannelEndTimeOffset = 0xA88;
+                WoWDynamicObject_CasterOffset = 0x18;
+                WoWDynamicObject_SpellIdOffset = 0x24;
+                WoWDynamicObject_RadiusOffset = 0x28;
                 LocalPlayerFirstExtraBag = 0x00C23540;
                 SignalEventFunPtr = 0x0; // TODO
                 SignalEventNoParamsFunPtr = 0x0; // TODO
@@ -153,6 +165,7 @@ namespace BloogBot.Game
                 LocalPlayer_BackpackFirstItemOffset = 0xAE0;
                 LocalPlayer_EquipmentFirstItemOffset = 0x3068;
                 LocalPlayerCanOverpower = 0x00CF288C;
+                WoWObject_EntryIdOffset = 0xC;
                 WoWItem_ItemIdOffset = 0xC;
                 WoWItem_StackCountOffset = 0x38;
                 WoWItem_DurabilityOffset = 0xE8;
@@ -246,6 +259,7 @@ namespace BloogBot.Game
                 LocalPlayer_BackpackFirstItemOffset = 0x850;
                 LocalPlayer_EquipmentFirstItemOffset = 0x2508;
                 LocalPlayerCanOverpower = 0x00000000; // unused in vanilla
+                WoWObject_EntryIdOffset = 0xC;
                 WoWItem_ItemIdOffset = 0xC;
                 WoWItem_StackCountOffset = 0x38;
                 WoWItem_DurabilityOffset = 0xB8;
@@ -353,6 +367,7 @@ namespace BloogBot.Game
         public static int CoinCountPtr;
 
         // Descriptors
+        public static int WoWObject_EntryIdOffset;
         public static int LocalPlayer_BackpackFirstItemOffset;
         public static int WoWItem_ItemIdOffset;
         public static int WoWItem_StackCountOffset;
@@ -365,13 +380,19 @@ namespace BloogBot.Game
         public static int WoWUnit_ManaOffset;
         public static int WoWUnit_RageOffset;
         public static int WoWUnit_EnergyOffset;
+        public static int WoWUnit_RunicPowerOffset;
         public static int WoWUnit_MaxHealthOffset;
         public static int WoWUnit_MaxManaOffset;
         public static int WoWUnit_LevelOffset;
         public static int WoWUnit_FactionIdOffset;
         public static int WoWUnit_UnitFlagsOffset;
+        public static int WoWUnit_BoundingRadiusOffset;
+        public static int WoWUnit_CombatReachOffset;
         public static int WoWUnit_DynamicFlagsOffset;
         public static int WoWUnit_CurrentChannelingOffset;
+        public static int WoWDynamicObject_CasterOffset;
+        public static int WoWDynamicObject_SpellIdOffset;
+        public static int WoWDynamicObject_RadiusOffset;
 
         // Offsets
         public static int WoWObject_DescriptorOffset;
@@ -385,6 +406,11 @@ namespace BloogBot.Game
         public static int WoWUnit_BuffsBaseOffset;
         public static int WoWUnit_DebuffsBaseOffset;
         public static int WoWUnit_MovementFlagsOffset;
+        public static int WoWUnit_CastTargetGuidOffset;
         public static int WoWUnit_CurrentSpellcastOffset;
+        public static int WoWUnit_CastStartTimeOffset;
+        public static int WoWUnit_CastEndTimeOffset;
+        public static int WoWUnit_ChannelStartTimeOffset;
+        public static int WoWUnit_ChannelEndTimeOffset;
     }
 }

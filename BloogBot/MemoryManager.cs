@@ -94,6 +94,30 @@ namespace BloogBot
         }
 
         [HandleProcessCorruptedStateExceptions]
+        static public ushort ReadUshort(IntPtr address)
+        {
+            if (IsInvalidAddress(address))
+            {
+                return 0;
+            }
+
+            try
+            {
+                return *(ushort*)address;
+            }
+            catch (AccessViolationException)
+            {
+                Logger.Log("Access Violation on " + address.ToString("X") + " with type Ushort");
+                return default;
+            }
+            catch (NullReferenceException)
+            {
+                Logger.Log("Null Reference on " + address.ToString("X") + " with type Ushort");
+                return default;
+            }
+        }
+
+        [HandleProcessCorruptedStateExceptions]
         static public int ReadInt(IntPtr address)
         {
             if (IsInvalidAddress(address))

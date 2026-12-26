@@ -40,6 +40,11 @@ namespace BloogBot.Game
             {
                 var rowPtr = Marshal.AllocHGlobal(4 * 4 * 256);
                 var result = Functions.GetLocalizedRow(IntPtr.Subtract(pointer, 0x18), index, rowPtr);
+                if (result == IntPtr.Zero)
+                {
+                    Marshal.FreeHGlobal(rowPtr);
+                    return IntPtr.Zero;
+                }
                 return rowPtr;
             }
         }

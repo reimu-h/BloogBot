@@ -4,13 +4,15 @@ namespace BloogBot.Game
 {
     public class Spell
     {
-        public Spell(int id, int cost, string name, string description, string tooltip)
+        public Spell(int id, int cost, string name, string description, string tooltip, int dispelType = 0, int mechanic = 0)
         {
             Id = id;
             Cost = cost;
             Name = name;
             Description = description;
             Tooltip = tooltip;
+            DispelType = dispelType;
+            Mechanic = mechanic;
         }
 
         public int Id { get; }
@@ -22,6 +24,10 @@ namespace BloogBot.Game
         public string Description { get; }
 
         public string Tooltip { get; }
+
+        public int DispelType { get; }
+
+        public int Mechanic { get; }
 
         public override string ToString()
         {

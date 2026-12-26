@@ -57,6 +57,12 @@ namespace BloogBot.Game
 
         void CastAtPosition(string spellName, Position position);
 
+        void CastSpellByIdAtPosition(int spellId, Position position);
+
+        int GetSpellCooldownMs(int spellId);
+
+        uint GetPerformanceCounter();
+
         int GetAuraCount(IntPtr unitPtr);
 
         IntPtr GetAuraPointer(IntPtr unitPtr, int index);
