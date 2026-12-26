@@ -33,6 +33,7 @@ namespace BloogBot.UI
             var botSettingsFilePath = GetBotSettingsFilePath();
             botSettings = JsonConvert.DeserializeObject<BotSettings>(File.ReadAllText(botSettingsFilePath))
                 ?? throw new InvalidOperationException($"Bot settings file '{botSettingsFilePath}' is empty or null.");
+            ApplyEnvironmentOverrides(botSettings);
             UpdatePropertiesWithAttribute(typeof(BotSettingAttribute));
 
             Logger.Initialize(botSettings);
@@ -371,10 +372,39 @@ namespace BloogBot.UI
         public ICommand SaveSettingsCommand =>
             saveSettingsCommand ?? (saveSettingsCommand = new CommandHandler(SaveSettings, true));
 
+        internal BotSettings BotSettings => botSettings;
+
         static string GetBotSettingsFilePath()
         {
+            var overridePath = Environment.GetEnvironmentVariable("BLOOGBOT_SETTINGS_PATH");
+            if (!string.IsNullOrWhiteSpace(overridePath))
+            {
+                return overridePath;
+            }
+
             var currentFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
             return Path.Combine(currentFolder, "botSettings.json");
+        }
+
+        static void ApplyEnvironmentOverrides(BotSettings settings)
+        {
+            var bindAddr = Environment.GetEnvironmentVariable("BLOOGBOT_RPC_BIND_ADDRESS");
+            if (!string.IsNullOrWhiteSpace(bindAddr))
+            {
+                settings.RpcBindAddress = bindAddr;
+            }
+
+            var rpcPortStr = Environment.GetEnvironmentVariable("BLOOGBOT_RPC_PORT");
+            if (!string.IsNullOrWhiteSpace(rpcPortStr) && int.TryParse(rpcPortStr, out int rpcPort))
+            {
+                settings.RpcPort = rpcPort;
+            }
+
+            var pipeName = Environment.GetEnvironmentVariable("BLOOGBOT_PIPE_NAME");
+            if (!string.IsNullOrWhiteSpace(pipeName))
+            {
+                settings.RpcPipeName = pipeName;
+            }
         }
 
         static void WriteBotSettingsAtomically(string targetFilePath, string json)
@@ -1945,6 +1975,14 @@ namespace BloogBot.UI
                 OnPropertyChanged(nameof(CurrentBotEnabled));
                 OnPropertyChanged(nameof(GrindingHotspotEnabled));
                 OnPropertyChanged(nameof(CurrentTravelPathEnabled));
+            });
+        }
+
+        public void RpcStop()
+        {
+            ThreadSynchronizer.RunOnMainThread(() =>
+            {
+                Stop();
             });
         }
     }

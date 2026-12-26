@@ -26,6 +26,9 @@ namespace BloogBot
         [DllImport("user32.dll")]
         static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
         [DllImport("user32.dll")]
         static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
 
@@ -185,6 +188,20 @@ namespace BloogBot
             {
                 return true;
             }
+
+            var classBuilder = new StringBuilder(64);
+            var classLen = GetClassName(hWnd, classBuilder, classBuilder.Capacity);
+            if (classLen > 0)
+            {
+                var className = classBuilder.ToString();
+                if (className == "GxWindowClassD3d" || className == "GxWindowClass")
+                {
+                    windowHandle = (int)hWnd;
+                    mainThreadId = threadId;
+                    return false;
+                }
+            }
+
             var l = GetWindowTextLength(hWnd);
             if (l == 0)
             {

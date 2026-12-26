@@ -18,7 +18,7 @@ namespace BloogBot
             string strWorkPath = Path.GetDirectoryName(strExeFilePath);
 
             string dbPath = Path.Combine(strWorkPath, "db.db");
-            connectionString = $"Data Source={dbPath};Version=3;New=True;Compress=True;";
+            connectionString = $"Data Source={dbPath};Version=3;Compress=True;BusyTimeout=5000;Journal Mode=WAL;";
 
             if (!File.Exists(dbPath))
             {

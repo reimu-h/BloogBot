@@ -10,7 +10,7 @@ namespace BloogBot
 
         static ClientHelper()
         {
-            var clientVersion = Process.GetProcessesByName("WoW")[0].MainModule.FileVersionInfo.FileVersion;
+            var clientVersion = Process.GetCurrentProcess().MainModule.FileVersionInfo.FileVersion;
 
             if (clientVersion == "3, 3, 5, 12340")
             {
@@ -25,7 +25,9 @@ namespace BloogBot
                 ClientVersion = ClientVersion.Vanilla;
             }
             else
+            {
                 throw new InvalidOperationException("Unknown client version.");
+            }
         }
     }
 }

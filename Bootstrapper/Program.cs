@@ -12,10 +12,35 @@ namespace Bootstrapper
 {
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             var currentFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
             var bootstrapperSettingsFilePath = Path.Combine(currentFolder, "bootstrapperSettings.json");
+
+            for (var i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "--bootstrapper-settings" && i + 1 < args.Length)
+                {
+                    bootstrapperSettingsFilePath = args[++i];
+                }
+                else if (args[i] == "--settings" && i + 1 < args.Length)
+                {
+                    Environment.SetEnvironmentVariable("BLOOGBOT_SETTINGS_PATH", Path.GetFullPath(args[++i]));
+                }
+                else if (args[i] == "--rpc-port" && i + 1 < args.Length)
+                {
+                    Environment.SetEnvironmentVariable("BLOOGBOT_RPC_PORT", args[++i]);
+                }
+                else if (args[i] == "--rpc-bind" && i + 1 < args.Length)
+                {
+                    Environment.SetEnvironmentVariable("BLOOGBOT_RPC_BIND_ADDRESS", args[++i]);
+                }
+                else if (args[i] == "--pipe-name" && i + 1 < args.Length)
+                {
+                    Environment.SetEnvironmentVariable("BLOOGBOT_PIPE_NAME", args[++i]);
+                }
+            }
+
             var bootstrapperSettings = JsonConvert.DeserializeObject<BootstrapperSettings>(File.ReadAllText(bootstrapperSettingsFilePath));
 
             var startupInfo = new STARTUPINFO();

@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 
 namespace BloogBot
@@ -103,6 +103,15 @@ namespace BloogBot
         public string Username { get; set; }
 
         public string Password { get; set; }
+
+        // Bind IP for the optional TCP StreamJsonRpc listener (defaults to 0.0.0.0 when RpcPort > 0).
+        public string RpcBindAddress { get; set; }
+
+        // TCP port for StreamJsonRpc (0 disables TCP and uses only the Named Pipe).
+        public int RpcPort { get; set; }
+
+        // Named Pipe name (defaults to "BloogBotPipe", falling back to "BloogBotPipe_{pid}" if already in use).
+        public string RpcPipeName { get; set; }
 
         public BotType LastUsedBotType { get; set; } = BotType.Grinding;
 
