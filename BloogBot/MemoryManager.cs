@@ -1,4 +1,4 @@
-﻿using Binarysharp.Assemblers.Fasm;
+using Binarysharp.Assemblers.Fasm;
 using BloogBot.Game.Cache;
 using System;
 using System.Diagnostics;
@@ -250,6 +250,43 @@ namespace BloogBot
             {
                 Logger.Log("Access Violation on " + address.ToString("X") + " with type string");
                 return default;
+            }
+        }
+
+        [HandleProcessCorruptedStateExceptions]
+        static public string ReadUtf8String(IntPtr address, int maxBytes = 16384)
+        {
+            if (IsInvalidAddress(address) || maxBytes <= 0)
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                var ptr = (byte*)address;
+                var len = 0;
+                while (len < maxBytes && ptr[len] != 0)
+                {
+                    len++;
+                }
+
+                if (len == 0)
+                {
+                    return string.Empty;
+                }
+
+                var buffer = new byte[len];
+                for (var i = 0; i < len; i++)
+                {
+                    buffer[i] = ptr[i];
+                }
+
+                return Encoding.UTF8.GetString(buffer);
+            }
+            catch (AccessViolationException)
+            {
+                Logger.Log("Access Violation on " + address.ToString("X") + " with type utf8 string");
+                return string.Empty;
             }
         }
 

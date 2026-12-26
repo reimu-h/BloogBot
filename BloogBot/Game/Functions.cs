@@ -167,6 +167,47 @@ namespace BloogBot.Game
             }
         }
 
+        static public string[] LuaCallWithResultUtf8(string code, int maxBytes = 16384)
+        {
+            var usedVarNames = new List<string>();
+            for (var i = 0; ; i++)
+            {
+                var currentPlaceHolder = "{" + i + "}";
+                if (!code.Contains(currentPlaceHolder))
+                {
+                    break;
+                }
+                var varName = GetLuaVarName(i);
+                code = code.Replace(currentPlaceHolder, varName);
+                usedVarNames.Add(varName);
+            }
+
+            if (usedVarNames.Count == 0)
+            {
+                LuaCall(code);
+                return Array.Empty<string>();
+            }
+
+            var clearCode = string.Join(", ", usedVarNames) + " = nil";
+            LuaCall(clearCode + "\n" + code);
+
+            try
+            {
+                var results = new string[usedVarNames.Count];
+                for (var i = 0; i < usedVarNames.Count; i++)
+                {
+                    var address = gameFunctionHandler.GetText(usedVarNames[i]);
+                    results[i] = MemoryManager.ReadUtf8String(address, maxBytes);
+                }
+
+                return results;
+            }
+            finally
+            {
+                LuaCall(clearCode);
+            }
+        }
+
         static public Spell GetSpellDBEntry(int index)
         {
             return gameFunctionHandler.GetSpellDBEntry(index);
